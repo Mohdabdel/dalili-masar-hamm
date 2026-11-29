@@ -14,6 +14,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { DEFAULT_VISUAL_TOOL_OUTPUT } from "./output";
 import {
   getToolMeta,
   type VisualToolItem,
@@ -214,6 +215,7 @@ export function createProject(
     type,
     title: title?.trim() || meta.titleAr,
     layout: meta.defaultLayout,
+    outputSettings: { ...DEFAULT_VISUAL_TOOL_OUTPUT },
     linkedRoutineId: null,
     items: [],
     createdAt: ts,
@@ -224,7 +226,9 @@ export function createProject(
 
 export function updateProject(
   id: string,
-  patch: Partial<Pick<VisualToolProject, "title" | "layout" | "linkedRoutineId">>,
+  patch: Partial<
+    Pick<VisualToolProject, "title" | "layout" | "linkedRoutineId" | "outputSettings">
+  >,
 ): boolean {
   return write(
     read().map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)),

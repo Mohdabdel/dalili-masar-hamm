@@ -60,6 +60,18 @@ describe("account-scoped local visual tools", () => {
     }
     expect(data.get(store.LEGACY_SHARED_STORAGE_KEY)).toBe(legacy);
   });
+  it("persists accessible output defaults and allows explicit changes", () => {
+    store.__setScopeForTests({ kind: "user", userId: "A" });
+    const project = store.createProject("visual_schedule")!;
+    expect(project.outputSettings).toEqual({ orientation: "portrait", cardsPerPage: 4 });
+    expect(store.updateProject(project.id, {
+      outputSettings: { orientation: "landscape", cardsPerPage: 8 },
+    })).toBe(true);
+    expect(store.getProject(project.id)?.outputSettings).toEqual({
+      orientation: "landscape",
+      cardsPerPage: 8,
+    });
+  });
   it("retains the persisted snapshot and reports quota failure", () => {
     store.__setScopeForTests({ kind: "user", userId: "A" });
     const a = store.createProject("choice_board", "saved")!;

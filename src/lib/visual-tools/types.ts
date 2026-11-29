@@ -16,6 +16,15 @@ export type VisualToolLayout = "list" | "grid2" | "grid3";
 
 export type ImageSource = "none" | "asset" | "url";
 
+export type VisualToolOrientation = "portrait" | "landscape";
+export type VisualToolCardsPerPage = 4 | 6 | 8;
+
+/** اختيارية حتى تبقى مشاريع التخزين المحلي القديمة صالحة كما هي. */
+export interface VisualToolOutputSettings {
+  orientation: VisualToolOrientation;
+  cardsPerPage: VisualToolCardsPerPage;
+}
+
 export interface VisualToolItem {
   id: string;
   projectId: string;
@@ -38,6 +47,7 @@ export interface VisualToolProject {
   type: VisualToolType;
   title: string;
   layout: VisualToolLayout;
+  outputSettings?: VisualToolOutputSettings;
   /** ربط اختياري بروتين الأسرة (خاص بالأسرة، لا يُنشر). */
   linkedRoutineId: string | null;
   items: VisualToolItem[];

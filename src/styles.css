@@ -157,6 +157,114 @@
   box-shadow: var(--shadow-card);
 }
 
+/* مخرجات الأدوات البصرية: صور كاملة، صفحات A4، وبطاقات لا تتجزأ عند الطباعة. */
+.visual-tool-sheet[data-orientation="portrait"] {
+  aspect-ratio: 210 / 297;
+}
+.visual-tool-sheet[data-orientation="landscape"] {
+  aspect-ratio: 297 / 210;
+}
+.visual-tool-sheet .visual-tool-image-frame {
+  height: 7rem;
+  width: 100%;
+}
+.visual-tool-sheet[data-cards-per-page="6"] .visual-tool-image-frame {
+  height: 5.5rem;
+}
+.visual-tool-sheet[data-cards-per-page="8"] .visual-tool-image-frame {
+  height: 4.5rem;
+}
+.visual-tool-card {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.visual-tool-card-text {
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  body:has(.visual-tool-editor) {
+    background-color: var(--color-background) !important;
+  }
+  body:has(.visual-tool-editor) header,
+  body:has(.visual-tool-editor) nav,
+  body:has(.visual-tool-editor) footer,
+  body:has(.visual-tool-editor) [data-sonner-toaster] {
+    display: none !important;
+  }
+  body:has(.visual-tool-editor) main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:has(.visual-tool-editor) .min-h-screen {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .visual-tool-preview > * + * {
+    margin-top: 0 !important;
+  }
+  .visual-tool-sheet {
+    width: 100% !important;
+    min-height: 279mm;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    aspect-ratio: auto !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .visual-tool-sheet[data-orientation="landscape"] {
+    min-height: 192mm;
+  }
+  .visual-tool-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .visual-tool-document-title {
+    margin: 0 0 4mm !important;
+    font-size: 16pt !important;
+  }
+  .visual-tool-card-grid {
+    gap: 4mm !important;
+  }
+  .visual-tool-card {
+    padding: 2mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .visual-tool-sheet[data-cards-per-page="4"] .visual-tool-image-frame {
+    height: 66mm;
+  }
+  .visual-tool-sheet[data-orientation="landscape"][data-cards-per-page="4"] .visual-tool-image-frame {
+    height: 62mm;
+  }
+  .visual-tool-sheet[data-cards-per-page="6"] .visual-tool-image-frame,
+  .visual-tool-sheet[data-orientation="landscape"][data-cards-per-page="8"] .visual-tool-image-frame {
+    height: 48mm;
+  }
+  .visual-tool-sheet[data-orientation="portrait"][data-cards-per-page="8"] .visual-tool-image-frame {
+    height: 33mm;
+  }
+  .visual-tool-image-frame {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .visual-tool-card figcaption {
+    padding: 2mm 1mm 0 !important;
+  }
+  .visual-tool-card-text {
+    font-size: 12pt !important;
+    line-height: 1.45 !important;
+    overflow-wrap: anywhere !important;
+  }
+  .visual-tool-sheet[data-cards-per-page="8"] .visual-tool-card-text {
+    font-size: 10pt !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

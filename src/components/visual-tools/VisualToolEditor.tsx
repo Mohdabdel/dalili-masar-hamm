@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Printer, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Loader2, Plus, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,8 +11,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { VisualToolImage } from "./VisualToolImage";
 import { VisualToolImagePicker } from "./VisualToolImagePicker";
 import { VisualToolPreview } from "./VisualToolPreview";
+import { getVisualToolOutputSettings } from "@/lib/visual-tools/output";
+import { prepareVisualToolPrint } from "@/lib/visual-tools/print-preparation";
 import { resolveItemImage } from "@/lib/visual-tools/resolve-image";
 import {
   addItem,
@@ -21,13 +25,13 @@ import {
   updateItem,
   updateProject,
 } from "@/lib/visual-tools/store";
-import { getToolMeta, type VisualToolLayout, type VisualToolProject } from "@/lib/visual-tools/types";
-
-const LAYOUTS: { value: VisualToolLayout; label: string }[] = [
-  { value: "list", label: "قائمة رأسية" },
-  { value: "grid2", label: "شبكة عمودين" },
-  { value: "grid3", label: "شبكة ثلاثة أعمدة" },
-];
+import {
+  getToolMeta,
+  type VisualToolCardsPerPage,
+  type VisualToolOrientation,
+  type VisualToolOutputSettings,
+  type VisualToolProject,
+} from "@/lib/visual-tools/types";
 
 /**
  * النواة الوحيدة لتحرير كل أدوات الوسائل الداعمة (الخمس).
@@ -36,12 +40,48 @@ const LAYOUTS: { value: VisualToolLayout; label: string }[] = [
 export function VisualToolEditor({ project }: { project: VisualToolProject }) {
   const meta = getToolMeta(project.type);
   const items = [...project.items].sort((a, b) => a.sortOrder - b.sortOrder);
+  const outputSettings = getVisualToolOutputSettings(project);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const printLockRef = useRef(false);
+  const [printing, setPrinting] = useState(false);
+  const [printMessage, setPrintMessage] = useState<{
+    kind: "preparing" | "error";
+    text: string;
+  } | null>(null);
+
+  function updateOutput(patch: Partial<VisualToolOutputSettings>) {
+    updateProject(project.id, {
+      outputSettings: { ...outputSettings, ...patch },
+    });
+  }
+
+  async function handlePrint() {
+    if (printLockRef.current) return;
+    printLockRef.current = true;
+    setPrinting(true);
+    setPrintMessage({ kind: "preparing", text: "جارٍ تجهيز جميع الصور والخطوط للطباعة…" });
+    try {
+      if (!previewRef.current) throw new Error("المعاينة غير جاهزة بعد. حاولوا مرة أخرى.");
+      await prepareVisualToolPrint(previewRef.current);
+      setPrintMessage(null);
+      window.print();
+    } catch (error) {
+      setPrintMessage({
+        kind: "error",
+        text: error instanceof Error ? error.message : "تعذّر تجهيز الطباعة. حاولوا مرة أخرى.",
+      });
+    } finally {
+      printLockRef.current = false;
+      setPrinting(false);
+    }
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <div className="visual-tool-editor space-y-4">
+      <style>{`@page { size: A4 ${outputSettings.orientation}; margin: 8mm; }`}</style>
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm print:hidden">
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="vt-title" className="text-sm font-semibold">
               اسم الأداة
             </Label>
@@ -53,31 +93,51 @@ export function VisualToolEditor({ project }: { project: VisualToolProject }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-sm font-semibold">طريقة العرض</Label>
+            <Label className="text-sm font-semibold">اتجاه صفحة A4</Label>
             <Select
-              value={project.layout}
-              onValueChange={(v) => updateProject(project.id, { layout: v as VisualToolLayout })}
+              value={outputSettings.orientation}
+              onValueChange={(value) =>
+                updateOutput({ orientation: value as VisualToolOrientation })
+              }
             >
-              <SelectTrigger dir="rtl" className="min-h-11 text-right">
+              <SelectTrigger dir="rtl" className="min-h-11 text-right" aria-label="اتجاه صفحة A4">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent dir="rtl">
-                {LAYOUTS.map((l) => (
-                  <SelectItem key={l.value} value={l.value}>
-                    {l.label}
-                  </SelectItem>
-                ))}
+                <SelectItem value="portrait">طولي</SelectItem>
+                <SelectItem value="landscape">عرضي</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm font-semibold">البطاقات في الصفحة</Label>
+            <Select
+              value={String(outputSettings.cardsPerPage)}
+              onValueChange={(value) =>
+                updateOutput({ cardsPerPage: Number(value) as VisualToolCardsPerPage })
+              }
+            >
+              <SelectTrigger dir="rtl" className="min-h-11 text-right" aria-label="البطاقات في الصفحة">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent dir="rtl">
+                <SelectItem value="4">4 بطاقات</SelectItem>
+                <SelectItem value="6">6 بطاقات</SelectItem>
+                <SelectItem value="8">8 بطاقات</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
+          تظهر الصور كاملة دون قص. تؤثر خيارات A4 في المعاينة والطباعة فقط، ولا تغيّر ملفات الصور.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
           يُحفظ كل تعديل ناجح على هذا الجهاز فقط؛ لا تُزامَن الأدوات بين الأجهزة. عند تعذّر الحفظ تظهر رسالة تنبيه.
         </p>
       </div>
 
       <Tabs defaultValue="edit" dir="rtl" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-2 print:hidden">
           <TabsTrigger value="edit" className="min-h-11 text-xs font-semibold">
             التحرير
           </TabsTrigger>
@@ -86,7 +146,7 @@ export function VisualToolEditor({ project }: { project: VisualToolProject }) {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="edit" className="space-y-3">
+        <TabsContent value="edit" className="space-y-3 print:hidden">
           {items.map((item, idx) => {
             const src = resolveItemImage(item);
             return (
@@ -98,14 +158,17 @@ export function VisualToolEditor({ project }: { project: VisualToolProject }) {
               >
                 <div className="flex items-start gap-3">
                   {src ? (
-                    <img
-                      src={src}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-16 w-16 shrink-0 rounded-xl object-cover"
-                    />
+                    <div className="w-20 shrink-0">
+                      <VisualToolImage
+                        src={src}
+                        alt={item.text || `${meta.itemLabelAr} ${idx + 1}`}
+                        settings={outputSettings}
+                        frameClassName="h-20 w-20"
+                        eager={false}
+                      />
+                    </div>
                   ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-muted-foreground">
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-muted-foreground">
                       بدون صورة
                     </div>
                   )}
@@ -117,13 +180,13 @@ export function VisualToolEditor({ project }: { project: VisualToolProject }) {
                       id={`item-${item.id}`}
                       value={item.text}
                       onChange={(e) => updateItem(project.id, item.id, { text: e.target.value })}
-                      placeholder="اكتب نصًا قصيرًا وواضحًا"
+                      placeholder="اكتب نصًا واضحًا"
                       className="min-h-11 text-right"
                     />
                     <div className="flex flex-wrap items-center gap-2">
                       <VisualToolImagePicker
                         current={item}
-                        onSelect={(v) => updateItem(project.id, item.id, v)}
+                        onSelect={(value) => updateItem(project.id, item.id, value)}
                       />
                       <Button
                         type="button"
@@ -169,7 +232,9 @@ export function VisualToolEditor({ project }: { project: VisualToolProject }) {
                         aria-label="حذف العنصر"
                         className="text-destructive"
                         onClick={() => {
-                          if (window.confirm("حذف هذا العنصر؟ لا يمكن التراجع عن الحذف.")) removeItem(project.id, item.id);
+                          if (window.confirm("حذف هذا العنصر؟ لا يمكن التراجع عن الحذف.")) {
+                            removeItem(project.id, item.id);
+                          }
                         }}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -192,16 +257,29 @@ export function VisualToolEditor({ project }: { project: VisualToolProject }) {
           </Button>
         </TabsContent>
 
-        <TabsContent value="preview" className="space-y-3">
-          <VisualToolPreview project={project} />
+        <TabsContent value="preview" className="space-y-3 print:block">
+          <div ref={previewRef} className="visual-tool-print-root">
+            <VisualToolPreview project={project} />
+          </div>
+          {printMessage && (
+            <p
+              role={printMessage.kind === "error" ? "alert" : "status"}
+              className={`text-sm print:hidden ${
+                printMessage.kind === "error" ? "text-destructive" : "text-muted-foreground"
+              }`}
+            >
+              {printMessage.text}
+            </p>
+          )}
           <Button
             type="button"
             variant="outline"
-            className="min-h-12 w-full gap-2"
-            onClick={() => window.print()}
+            className="min-h-12 w-full gap-2 print:hidden"
+            disabled={printing}
+            onClick={() => void handlePrint()}
           >
-            <Printer className="h-4 w-4" />
-            طباعة أو حفظ PDF
+            {printing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
+            {printing ? "جارٍ تجهيز الطباعة" : "طباعة أو حفظ PDF"}
           </Button>
         </TabsContent>
       </Tabs>

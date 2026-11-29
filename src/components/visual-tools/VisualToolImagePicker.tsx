@@ -102,7 +102,7 @@ export function VisualToolImagePicker({ current, onSelect }: Props) {
                     src={a.assetPath as string}
                     alt={a.titleAr}
                     loading="lazy"
-                    className="h-20 w-full object-cover"
+                    className="h-20 w-full bg-muted object-contain"
                   />
                   <span className="block px-1.5 py-1 text-[11px] leading-tight">{a.titleAr}</span>
                 </button>
