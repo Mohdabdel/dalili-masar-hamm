@@ -183,13 +183,19 @@
 }
 
 @media print {
+  html:has(.visual-tool-editor),
   body:has(.visual-tool-editor) {
     background-color: var(--color-background) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   body:has(.visual-tool-editor) header,
   body:has(.visual-tool-editor) nav,
   body:has(.visual-tool-editor) footer,
-  body:has(.visual-tool-editor) [data-sonner-toaster] {
+  body:has(.visual-tool-editor) [data-sonner-toaster],
+  body:has(.visual-tool-editor) #lovable-badge {
     display: none !important;
   }
   body:has(.visual-tool-editor) main {
@@ -201,27 +207,37 @@
     min-height: 0 !important;
     padding-bottom: 0 !important;
   }
-  .visual-tool-preview > * + * {
-    margin-top: 0 !important;
+  .visual-tool-editor,
+  .visual-tool-editor [role="tabpanel"],
+  .visual-tool-print-root,
+  .visual-tool-preview {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    margin-block: 0 !important;
+    padding: 0 !important;
+  }
+  .visual-tool-preview > * {
+    margin-block: 0 !important;
   }
   .visual-tool-sheet {
     width: 100% !important;
-    min-height: 279mm;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     aspect-ratio: auto !important;
-    break-after: page;
-    page-break-after: always;
-  }
-  .visual-tool-sheet[data-orientation="landscape"] {
-    min-height: 192mm;
-  }
-  .visual-tool-sheet:last-child {
     break-after: auto;
     page-break-after: auto;
+  }
+  /* Break only before the next logical sheet. Do not reserve a near-full-page
+     minimum height that can spill into an otherwise blank physical page. */
+  .visual-tool-sheet + .visual-tool-sheet {
+    break-before: page;
+    page-break-before: always;
   }
   .visual-tool-document-title {
     margin: 0 0 4mm !important;
